@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Работа с датами</title>
+    <style>
+        /* Общие стили для всей страницы */
+        * {
+            box-sizing: border-box; /* Важно для всех элементов */
+        }
+
+        body {
+            margin: 0;
+            padding: 40px 20px;
+            background: #f0f2f5;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #333;
+            line-height: 1.5;
+        }
+        
+        .main-wrapper {
+            max-width: 1100px;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+        }
+
+        h1, h2, h3 { margin-top: 0; }
+
+        /* ==========================================
+           БЛОК 1: Сетка с датами (Квадратики)
+           ========================================== */
+        .part1-container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+        
+        .part1-container h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+            color: #1a202c;
+        }
+
+        .date-grid {
+            display: grid;
+            /* min(100%, 240px) защищает от вылезания за экран */
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+            gap: 20px;
+        }
+
+        .example {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .example:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.08);
+        }
+
+        .example h3 {
+            font-size: 18px;
+            margin-bottom: 8px;
+            color: #2d3748;
+        }
+
+        .description {
+            font-size: 13px;
+            color: #718096;
+            margin-bottom: 20px;
+            flex-grow: 1;
+        }
+
+        .example button {
+            background: #3182ce;
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 14px;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        .example button:hover { background: #2b6cb0; }
+
+        .result {
+            margin-top: 15px;
+            font-weight: 600;
+            color: #2f855a;
+            background: #c6f6d5;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 14px;
+            text-align: center;
+            word-break: break-all;
+            min-height: 20px;
+            display: none;
+        }
+        
+        .result.active { display: block; }
+
+        /* ==========================================
+           БЛОК 2: Калькулятор (ИСПРАВЛЕНО)
+           ========================================== */
+        .part2-container {
+            background: #ffffff;
+            padding: 30px;
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+        }
+
+        .part2-container h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 24px;
+            color: #1a202c;
+        }
+
+        .calc-grid {
+            display: grid;
+            /* min(100%, 280px) не дает блоку вылезти на телефоне */
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 12px;
+            padding: 20px;
+            min-width: 0; /* Лечит вылезание внутренних элементов */
+        }
+
+        .card h2 {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #2d3748;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 0; /* Лечит вылезание внутренних элементов */
+        }
+
+        .input-group input {
+            padding: 12px;
+            border: 1px solid #cbd5e0;
+            border-radius: 8px;
+            font-size: 15px;
+            outline: none;
+            transition: border-color 0.2s;
+            width: 100%;
+            max-width: 100%; /* Строго не больше родителя */
+            min-width: 0; /* САМОЕ ВАЖНОЕ: заставляет input сжиматься */
+        }
+
+        .input-group input:focus { border-color: #3182ce; }
+
+        .input-group button {
+            padding: 12px;
+            background: #3182ce;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.2s;
+            width: 100%;
+        }
+
+        .input-group button:hover { background: #2b6cb0; }
+
+        .part2-container .result {
+            background: #e2e8f0;
+            color: #2d3748;
+            display: none;
+        }
+        
+        .part2-container .result.active { display: block; }
+
+        /* ==========================================
+           БЛОК 3: Живые часы
+           ========================================== */
+        .part3-container {
+            background: #0f172a;
+            padding: clamp(15px, 4vw, 30px);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            color: #f1f5f9;
+        }
+
+        .part3-container h1 {
+            text-align: center;
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .part3-container .subtitle {
+            text-align: center;
+            color: #94a3b8;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .clock-card {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border: 1px solid #334155;
+            border-radius: 16px;
+            padding: clamp(15px, 4vw, 30px);
+            text-align: center;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+
+        .clock-time {
+            font-size: clamp(1.8rem, 11vw, 3.5rem); 
+            font-weight: 700;
+            letter-spacing: clamp(0px, 0.5vw, 2px);
+            color: #38bdf8;
+            font-variant-numeric: tabular-nums;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            margin-bottom: 5px;
+            line-height: 1.1;
+            word-break: break-word;
+        }
+
+        .clock-date {
+            font-size: clamp(0.9rem, 4vw, 1.2rem);
+            color: #cbd5e1;
+            text-transform: capitalize;
+            line-height: 1.3;
+        }
+
+        .clock-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+            gap: 16px;
+        }
+
+        .clock-box {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 12px;
+            padding: 16px;
+            min-width: 0;
+        }
+
+        .clock-box h3 {
+            font-size: 13px;
+            color: #94a3b8;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .clock-box h3 span {
+            color: #64748b;
+            font-family: monospace;
+        }
+
+        .value-box {
+            background: #0b1120;
+            border-radius: 8px;
+            padding: 12px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 14px;
+            color: #a5f3fc;
+            border: 1px solid #1e3a5f;
+            word-break: break-all;
+        }
+
+    </style>
+</head>
+<body>
+
+    <div class="main-wrapper">
+
+        <!-- БЛОК 1: Способы получения даты -->
+        <div class="part1-container">
+            <h1>Как можно получить дату?</h1>
+            
+            <div class="date-grid">
+                <div class="example">
+                    <h3>Текущий момент</h3>
+                    <p class="description">Берет время прямо с часов вашего компьютера или телефона.</p>
+                    <button onclick="runEx1()">Показать</button>
+                    <div id="res1" class="result"></div>
+                </div>
+
+                <div class="example">
+                    <h3>Из текста</h3>
+                    <p class="description">Дата, которая изначально записана в виде обычного текста (например, в базе данных).</p>
+                    <button onclick="runEx2()">Показать</button>
+                    <div id="res2" class="result"></div>
+                </div>
+
+                <div class="example">
+                    <h3>По метке времени</h3>
+                    <p class="description">Специальный компьютерный код — количество миллисекунд, прошедших с 1970 года.</p>
+                    <button onclick="runEx3()">Показать</button>
+                    <div id="res3" class="result"></div>
+                </div>
+
+                <div class="example">
+                    <h3>По частям</h3>
+                    <p class="description">Дата собирается вручную из отдельных чисел: года, месяца, дня, часов и минут.</p>
+                    <button onclick="runEx4()">Показать</button>
+                    <div id="res4" class="result"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- БЛОК 2: Дата-калькулятор -->
+        <div class="part2-container">
+            <h1>Калькулятор дат</h1>
+            
+            <div class="calc-grid">
+                <div class="card">
+                    <h2>Прибавить дни к дате</h2>
+                    <div class="input-group">
+                        <input type="date" id="baseDate">
+                        <input type="number" id="daysToAdd" placeholder="Сколько дней прибавить?">
+                        <button onclick="addDays()">Рассчитать</button>
+                    </div>
+                    <div class="result" id="addResult"></div>
+                </div>
+
+                <div class="card">
+                    <h2>Разница между датами</h2>
+                    <div class="input-group">
+                        <input type="date" id="date1">
+                        <input type="date" id="date2">
+                        <button onclick="calcDiff()">Вычислить</button>
+                    </div>
+                    <div class="result" id="diffResult"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- БЛОК 3: Живые часы -->
+        <div class="part3-container">
+            <h1>Динамическое время</h1>
+            <p class="subtitle">Время обновляется каждую секунду автоматически</p>
+
+            <div class="clock-card">
+                <div class="clock-time" id="liveTime">00:00:00</div>
+                <div class="clock-date" id="liveDate">Загрузка...</div>
+            </div>
+
+            <div class="clock-grid">
+                <div class="clock-box">
+                    <h3>Удобный формат</h3>
+                    <div class="value-box" id="valLocale">...</div>
+                </div>
+                <div class="clock-box">
+                    <h3>Международный стандарт</h3>
+                    <div class="value-box" id="valIso">...</div>
+                </div>
+                <div class="clock-box">
+                    <h3>Метка времени (мс)</h3>
+                    <div class="value-box" id="valTimestamp">...</div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- JAVASCRIPT ЛОГИКА -->
+    <script>
+        // --- Логика для Блока 1 ---
+        function showResult(id, text) {
+            const el = document.getElementById(id);
+            el.innerText = text;
+            el.classList.add('active'); 
+        }
+
+        function runEx1() {
+            const now = new Date();
+            showResult('res1', now.toLocaleString('ru-RU'));
+        }
+        
+        function runEx2() {
+            const date = new Date("2026-11-19T14:30:00Z");
+            showResult('res2', date.toLocaleString('ru-RU', { timeZone: 'UTC' }));
+        }
+        
+        function runEx3() {
+            const date = new Date(1763548800000);
+            showResult('res3', date.toLocaleString('ru-RU'));
+        }
+        
+        function runEx4() {
+            const date = new Date(2026, 10, 19, 15, 45, 30);
+            showResult('res4', date.toLocaleString('ru-RU'));
+        }
+
+        // --- Логика для Блока 2 ---
+        function addDays() {
+            const dateStr = document.getElementById('baseDate').value;
+            const days = parseInt(document.getElementById('daysToAdd').value);
+            const resBox = document.getElementById('addResult');
+            
+            if (!dateStr || isNaN(days)) {
+                resBox.innerText = "Введите дату и количество дней!";
+                resBox.classList.add('active');
+                return;
+            }
+            let d = new Date(dateStr);
+            d.setDate(d.getDate() + days);
+            resBox.innerText = "Результат: " + d.toLocaleDateString('ru-RU');
+            resBox.classList.add('active');
+        }
+
+        function calcDiff() {
+            const d1 = new Date(document.getElementById('date1').value);
+            const d2 = new Date(document.getElementById('date2').value);
+            const resBox = document.getElementById('diffResult');
+
+            if (isNaN(d1) || isNaN(d2)) {
+                resBox.innerText = "Выберите обе даты!";
+                resBox.classList.add('active');
+                return;
+            }
+            const diffTime = Math.abs(d2 - d1);
+            const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+            resBox.innerText = "Разница: " + diffDays + " дней";
+            resBox.classList.add('active');
+        }
+
+        // --- Логика для Блока 3 (Часы) ---
+        function updateClock() {
+            const now = new Date();
+
+            document.getElementById('liveTime').textContent = now.toLocaleTimeString('ru-RU');
+            document.getElementById('liveDate').textContent = now.toLocaleDateString('ru-RU', {
+                weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+            });
+
+            document.getElementById('valLocale').textContent = now.toLocaleString('ru-RU');
+            document.getElementById('valIso').textContent = now.toISOString();
+            document.getElementById('valTimestamp').textContent = now.getTime();
+        }
+
+        updateClock(); 
+        setInterval(updateClock, 1000); 
+    </script>
+</body>
+</html>
